@@ -225,6 +225,18 @@ Bambu Lab RFID support requires a user-provided master key. The key is not inclu
 
 ---
 
+## Building a Fork
+
+Set a separate app ID and name to install your own build next to the official app:
+
+```sh
+sh gradlew assembleDebug -PappId=com.example.spoolstudio -PappName="Spool Studio (fork)"
+```
+
+To make this permanent, add `appId=...` and `appName=...` to `gradle.properties`. Without them, the official values are used.
+
+---
+
 ## Credits
 
 - Original project: [SpoolPainter by ni4223](https://github.com/ni4223/SpoolPainter)
