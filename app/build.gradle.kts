@@ -11,7 +11,11 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.spoolstudio.com.spoolstudio.app"
+        // Forks can override these to be installable next to the official app, see README.
+        applicationId = providers.gradleProperty("appId")
+            .getOrElse("com.spoolstudio.com.spoolstudio.app")
+        manifestPlaceholders["appName"] = providers.gradleProperty("appName")
+            .getOrElse("@string/app_name")
         minSdk = 29
         targetSdk = 36
         versionCode = 28
