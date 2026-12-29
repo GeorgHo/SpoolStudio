@@ -2,6 +2,7 @@ package com.spoolstudio.app.ui.screens
 
 import android.app.Activity
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 import com.spoolstudio.app.ui.MainViewModel
@@ -10,6 +11,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.google.zxing.client.android.Intents
+import com.journeyapps.barcodescanner.ScanContract
+import com.journeyapps.barcodescanner.ScanOptions
 
 @Composable
 fun MainScreenContent(
@@ -19,6 +23,14 @@ fun MainScreenContent(
 ) {
     val context = LocalContext.current
     var lastBackPressTime by remember { mutableStateOf(0L) }
+
+    val qrScanner = rememberLauncherForActivityResult(ScanContract()) { result ->
+        when {
+            result.contents != null -> viewModel.importPrusamentSpool(result.contents)
+            result.originalIntent?.hasExtra(Intents.Scan.MISSING_CAMERA_PERMISSION) == true ->
+                viewModel.showSnackbarMessage("Camera permission is required to scan QR codes")
+        }
+    }
 
     LaunchedEffect(Unit) {
         viewModel.loadSpoolmanUrl(context)
@@ -137,6 +149,19 @@ fun MainScreenContent(
                 onWriteTag(data)
             },
             onReadTag = onReadTag,
+            onScanPrusamentQr = {
+                qrScanner.launch(
+                    ScanOptions()
+                        .setDesiredBarcodeFormats(ScanOptions.QR_CODE)
+                        .setPrompt("Scan the QR code on the Prusament spool")
+                        .setBeepEnabled(false)
+                        // Codes printed light on dark need inverted decoding.
+                        .addExtra(Intents.Scan.SCAN_TYPE, Intents.Scan.MIXED_SCAN)
+                )
+            },
+            isLoadingPrusamentSpool = viewModel.isLoadingPrusamentSpool,
+            scannedPrusamentSpool = viewModel.scannedPrusamentSpool,
+            onPrusamentSpoolApplied = { viewModel.handlePrusamentSpoolApplied() },
             isPrinterSpoolmanReady = viewModel.moonrakerSupportsSpoolLink == true &&
                 viewModel.moonrakerHasSpoolmanComponent == true &&
                 viewModel.moonrakerHasSpoolLinkComponent == true &&

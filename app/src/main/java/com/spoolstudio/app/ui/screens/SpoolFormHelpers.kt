@@ -136,7 +136,8 @@ fun buildSpoolmanSaveRequest(
     emptySpoolWeight: String,
     spoolMode: SpoolMode,
     selectedSpool: FilamentSpool?,
-    cardUid: String? = null
+    cardUid: String? = null,
+    initialWeight: Float? = null
 ): SpoolmanSaveRequest =
     SpoolmanSaveRequest(
         material = resolveMaterialName(filamentType, customMaterial),
@@ -155,7 +156,8 @@ fun buildSpoolmanSaveRequest(
         remainingWeight = remainingWeight,
         emptySpoolWeight = emptySpoolWeight,
         existingSpoolId = if (spoolMode == SpoolMode.UPDATE) selectedSpool?.id else null,
-        cardUid = cardUid
+        cardUid = cardUid,
+        initialWeight = initialWeight
     )
 
 fun hasSpoolmanSaveChanges(request: SpoolmanSaveRequest, selectedSpool: FilamentSpool?): Boolean {

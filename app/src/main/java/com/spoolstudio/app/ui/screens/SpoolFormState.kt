@@ -6,6 +6,7 @@ import androidx.compose.runtime.setValue
 import com.spoolstudio.app.domain.models.FilamentSpool
 import com.spoolstudio.app.domain.models.Material
 import com.spoolstudio.app.domain.models.OpenSpoolData
+import com.spoolstudio.app.domain.models.PrusamentSpool
 import com.spoolstudio.app.domain.models.normalizeCardUid
 import com.spoolstudio.app.ui.SpoolMode
 import com.spoolstudio.app.ui.SpoolmanSaveRequest
@@ -36,6 +37,7 @@ class SpoolFormState(private val defaultMaterial: Material) {
     var colorNameWasManuallyEdited by mutableStateOf(false)
     var isHexManuallySet by mutableStateOf(false)
     var pendingCardUid by mutableStateOf<String?>(null)
+    var initialWeight by mutableStateOf<Float?>(null)
 
     fun editFilamentName(name: String) {
         colorName = name
@@ -83,6 +85,7 @@ class SpoolFormState(private val defaultMaterial: Material) {
         colorNameWasManuallyEdited = false
         isHexManuallySet = false
         pendingCardUid = null
+        initialWeight = null
     }
 
     fun isRemainingWeightValid(): Boolean =
@@ -116,7 +119,8 @@ class SpoolFormState(private val defaultMaterial: Material) {
             emptySpoolWeight = emptySpoolWeight,
             spoolMode = spoolMode,
             selectedSpool = selectedSpool,
-            cardUid = pendingCardUid
+            cardUid = pendingCardUid,
+            initialWeight = initialWeight
         )
 
     fun buildOpenSpoolTagData(spoolMode: SpoolMode, selectedSpool: FilamentSpool?): OpenSpoolData? =
@@ -136,6 +140,36 @@ class SpoolFormState(private val defaultMaterial: Material) {
             spoolMode = spoolMode,
             selectedSpool = selectedSpool
         )
+
+    fun applyPrusamentSpool(spool: PrusamentSpool) {
+        resetForNewSpool()
+        brand = "Prusament"
+        filamentType = spool.material
+        variant = spool.variant
+        colorHex = spool.colorHex
+        colorHexInput = spool.colorHex.orEmpty()
+        if (spool.colorName.isNotBlank()) {
+            editFilamentName(spool.colorName)
+        } else {
+            applyAutomaticFilamentName()
+        }
+
+        spool.minNozzleTemp?.let { minTemp = it.toString() }
+        spool.maxNozzleTemp?.let { maxTemp = it.toString() }
+        spool.minBedTemp?.let { bedMinTemp = it.toString() }
+        spool.maxBedTemp?.let { bedMaxTemp = it.toString() }
+
+        initialWeight = spool.filamentWeightGrams?.toFloat()
+        remainingWeight = spool.filamentWeightGrams?.toString().orEmpty()
+        emptySpoolWeight = spool.emptySpoolWeightGrams?.toString().orEmpty()
+
+        // The spool id identifies this physical spool, so a repeated scan can find it again.
+        lotNr = spool.spoolId
+        comment = listOfNotNull(
+            spool.pageUrl,
+            spool.manufactureDate?.let { "Manufactured $it" }
+        ).joinToString("\n")
+    }
 
     fun applyBambuRfidData(data: BambuRfidFormData, suggestedColorName: String) {
         data.material?.let {
@@ -157,6 +191,7 @@ class SpoolFormState(private val defaultMaterial: Material) {
 
         brand = "Bambu Lab"
         customBrand = ""
+        initialWeight = null
         data.spoolWeightGrams?.let { remainingWeight = it.toString() }
 
         data.minHotend?.let { minTemp = it.toString() }

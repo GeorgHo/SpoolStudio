@@ -98,6 +98,7 @@ Recommended migration workflow:
 - Paxx12 SpoolLink support for the new 1.5.x firmware workflow
 - Spoolman support for reading, creating, updating, and deleting spools
 - NFC/RFID read and write support for OpenSpool-compatible tags
+- Prusament QR code scanning to create a new spool
 - Legacy tag detection and guided conversion
 - Physical NFC card UID storage in Spoolman
 - Material, material modifier, and variant handled as separate fields
@@ -141,11 +142,19 @@ Spool Studio can check whether the required Spoolman fields are available and ca
 - If an old Spool Studio tag is found, the app can offer conversion to the new UID-based workflow.
 - Tap **Write RFID** to store the current spool data on a tag.
 
-### 5. Check Toolhead Status
+### 5. Scan a Prusament Spool
+
+- Tap **Scan Prusament QR code** and point the camera at the QR code on the spool.
+- The app loads material, color, net and empty spool weight, and temperatures from prusament.com (internet access required).
+- Check the form, then tap **Create in Spoolman**.
+
+The Prusament spool ID is stored as the lot number. Scanning the same spool again selects the existing entry instead of creating a duplicate.
+
+### 6. Check Toolhead Status
 
 Use **Toolhead Status** to view the spool data reported by the printer. The dialog can show app-composed labels and SpoolLink-reported data for comparison.
 
-### 6. Optional: Bambu Lab RFID
+### 7. Optional: Bambu Lab RFID
 
 Bambu Lab RFID support requires a user-provided master key. The key is not included in this project.
 
@@ -204,6 +213,7 @@ Bambu Lab RFID support requires a user-provided master key. The key is not inclu
 ## Requirements
 
 - Android device with NFC
+- Optional: camera and internet access for Prusament QR codes
 - Android 10 / API 29 or newer
 - Spoolman server for the main workflow
 - Paxx12 Extended Firmware 1.5.x with SpoolLink support for the v3 printer workflow

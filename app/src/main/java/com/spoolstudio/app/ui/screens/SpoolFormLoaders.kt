@@ -48,5 +48,6 @@ fun SpoolFormState.applySpoolSource(
     colorHexInput = colorHex ?: ""
     // Existing product names are not color suggestions, even if they happen to match one.
     colorNameWasManuallyEdited = !sourceSpool.spoolmanName.isNullOrBlank()
+    initialWeight = null
     pendingCardUid = sourceSpool.cardUids.firstOrNull()
 }

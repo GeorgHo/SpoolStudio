@@ -8,15 +8,21 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.spoolstudio.app.data.remote.prusament.PrusamentService
 import com.spoolstudio.app.data.remote.spoolman.SpoolmanLegacyFilamentConversion
 import com.spoolstudio.app.data.remote.spoolman.SpoolmanService
 import com.spoolstudio.app.domain.models.FilamentSpool
 import com.spoolstudio.app.domain.models.OpenSpoolData
+import com.spoolstudio.app.domain.models.PrusamentSpool
+import com.spoolstudio.app.domain.models.findSpoolForPrusament
 import com.spoolstudio.app.domain.models.normalizeCardUid
+import com.spoolstudio.app.domain.models.parsePrusamentSpoolId
 import com.spoolstudio.app.domain.models.spoolLinkSpoolmanFields
 import com.spoolstudio.app.hardware.nfc.NfcTagReadResult
 import com.spoolstudio.app.ui.screens.isBambuRfidDump
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import java.io.IOException
 import java.util.Locale
 
 data class PendingTagConversion(
@@ -31,6 +37,7 @@ class MainViewModel : ViewModel() {
     private val saveOrUpdateSpoolmanSpoolUseCase = SaveOrUpdateSpoolmanSpoolUseCase()
     private val connectionTestUseCase = ConnectionTestUseCase()
     private val printerMappingUseCase = PrinterMappingUseCase()
+    private val prusamentService = PrusamentService()
     private val spoolmanCatalogRefreshIntervalMs = 30_000L
     private var lastSpoolmanCatalogRefreshMs = 0L
     private var startupMoonrakerCheckStarted = false
@@ -62,6 +69,10 @@ class MainViewModel : ViewModel() {
     var spools by mutableStateOf<List<FilamentSpool>>(emptyList())
         private set
     var selectedSpool by mutableStateOf<FilamentSpool?>(null)
+        private set
+    var isLoadingPrusamentSpool by mutableStateOf(false)
+        private set
+    var scannedPrusamentSpool by mutableStateOf<PrusamentSpool?>(null)
         private set
     var isLoadingSpools by mutableStateOf(false)
         private set
@@ -614,6 +625,46 @@ class MainViewModel : ViewModel() {
 
         dataVersion++
         showSnackbarMessage("New spool mode enabled")
+    }
+
+    fun importPrusamentSpool(scannedText: String) {
+        if (isLoadingPrusamentSpool) return
+
+        val spoolId = parsePrusamentSpoolId(scannedText)
+        if (spoolId == null) {
+            showSnackbarMessage("This is not a Prusament spool QR code")
+            return
+        }
+
+        findSpoolForPrusament(spools, spoolId)?.let { existing ->
+            handleFilamentSelection(existing)
+            showSnackbarMessage("Already in Spoolman as spool #${existing.id}")
+            return
+        }
+
+        isLoadingPrusamentSpool = true
+        viewModelScope.launch {
+            try {
+                val spool = prusamentService.fetchSpool(spoolId)
+                if (spool == null) {
+                    showSnackbarMessage("Spool $spoolId was not found on prusament.com", autoDismiss = false)
+                } else {
+                    scannedPrusamentSpool = spool
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: IOException) {
+                Log.w("SpoolStudio", "Prusament lookup failed", e)
+                showSnackbarMessage("Prusament lookup failed: ${e.message ?: "Network error"}", autoDismiss = false)
+            } finally {
+                isLoadingPrusamentSpool = false
+            }
+        }
+    }
+
+    fun handlePrusamentSpoolApplied() {
+        scannedPrusamentSpool = null
+        showSnackbarMessage("Prusament spool loaded. Check the data, then create it in Spoolman.")
     }
 
     fun saveToSpoolman(context: Context, request: SpoolmanSaveRequest) {

@@ -212,12 +212,15 @@ class SpoolmanSaveRepository(
             spoolWeight = cleanEmptySpoolWeight
         )
 
+        val remainingWeight = cleanRemainingWeight ?: input.selectedSpool?.remainingWeight ?: filament.weight
         val createdSpool = service.createSpool(
             filamentId = filament.id,
             lotNr = resolvedLotNr.ifBlank { null },
             location = request.location.trim().ifBlank { null },
-            remainingWeight = cleanRemainingWeight ?: input.selectedSpool?.remainingWeight ?: filament.weight,
-            comment = request.comment.trim().ifBlank { null }
+            remainingWeight = remainingWeight,
+            comment = request.comment.trim().ifBlank { null },
+            // Spoolman caps the remaining weight at the initial weight.
+            initialWeight = request.initialWeight?.let { maxOf(it, remainingWeight ?: 0f) }
         )
 
         return service.findFilamentBySpoolId(createdSpool.id?.toString() ?: "")
