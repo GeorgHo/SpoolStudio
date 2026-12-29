@@ -32,6 +32,8 @@ fun SpoolActionSection(
     isSaveToSpoolmanEnabled: Boolean,
     isWriteTagEnabled: Boolean,
     onReadTag: () -> Unit,
+    onScanPrusamentQr: () -> Unit = {},
+    isLoadingPrusamentSpool: Boolean = false,
     onSaveToSpoolman: () -> Unit,
     onWriteTag: () -> Unit,
     isNewFromSelectedEnabled: Boolean,
@@ -65,6 +67,12 @@ fun SpoolActionSection(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             ReadTagButton(onClick = clearThen(onReadTag))
+
+            SecondaryActionButton(
+                text = if (isLoadingPrusamentSpool) "Loading Prusament spool..." else "Scan Prusament QR code",
+                onClick = clearThen(onScanPrusamentQr),
+                enabled = !isLoadingPrusamentSpool
+            )
 
             if (isLinkScannedUidEnabled) {
                 SecondaryActionButton(

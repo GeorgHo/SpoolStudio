@@ -774,13 +774,15 @@ class SpoolmanService(private val baseUrl: String) {
         lotNr: String?,
         location: String? = null,
         remainingWeight: Float? = null,
-        comment: String? = null
+        comment: String? = null,
+        initialWeight: Float? = null
     ): SpoolmanSpool {
         val response = api.createSpool(
             CreateSpoolRequest(
                 filament_id = filamentId,
                 lot_nr = lotNr,
                 location = location,
+                initial_weight = initialWeight,
                 remaining_weight = remainingWeight ?: 1000f,
                 comment = comment ?: "Created by Spool Studio",
                 extra = null

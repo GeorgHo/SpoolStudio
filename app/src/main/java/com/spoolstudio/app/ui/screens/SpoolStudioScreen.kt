@@ -21,6 +21,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -32,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import com.spoolstudio.app.data.local.MaterialDatabase
 import com.spoolstudio.app.domain.models.FilamentSpool
 import com.spoolstudio.app.domain.models.OpenSpoolData
+import com.spoolstudio.app.domain.models.PrusamentSpool
 import com.spoolstudio.app.ui.PendingTagConversion
 import com.spoolstudio.app.ui.PrinterIntegrationMode
 import com.spoolstudio.app.ui.PrinterToolheadLiveStatus
@@ -46,6 +48,10 @@ import com.spoolstudio.app.utils.*
 fun SpoolStudioScreen(
     onWriteTag: (String) -> Unit,
     onReadTag: () -> Unit,
+    onScanPrusamentQr: () -> Unit = {},
+    isLoadingPrusamentSpool: Boolean = false,
+    scannedPrusamentSpool: PrusamentSpool? = null,
+    onPrusamentSpoolApplied: () -> Unit = {},
     isPrinterSpoolmanReady: Boolean = false,
     readData: OpenSpoolData? = null,
     // Bam
@@ -222,6 +228,15 @@ fun SpoolStudioScreen(
         onSnackbarDismiss = onSnackbarDismiss
     )
 
+    LaunchedEffect(scannedPrusamentSpool) {
+        scannedPrusamentSpool?.let { spool ->
+            preserveManualCreateForm = true
+            onSpoolSelected(null)
+            form.applyPrusamentSpool(spool)
+            onPrusamentSpoolApplied()
+        }
+    }
+
     BambuRfidDumpEffect(
         rawReadVersion = rawReadVersion,
         rawReadText = rawReadText,
@@ -293,6 +308,8 @@ fun SpoolStudioScreen(
                         isSaveToSpoolmanEnabled = isSaveToSpoolmanEnabled,
                         isWriteTagEnabled = isWriteActionEnabled,
                         onReadTag = onReadTag,
+                        onScanPrusamentQr = onScanPrusamentQr,
+                        isLoadingPrusamentSpool = isLoadingPrusamentSpool,
                         onSaveToSpoolman = {
                             onCreateInSpoolman(buildSaveRequest())
                         },

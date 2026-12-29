@@ -56,7 +56,9 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.focus.onFocusChanged
 import com.spoolstudio.app.utils.normalizeHexColor
+import android.Manifest
 import android.graphics.Bitmap
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.unit.IntSize
@@ -100,6 +102,17 @@ fun ColorSelector(
             detectedPhotoHex = null
             detectedPhotoName = ""
             showPhotoDialog = true
+        }
+    }
+
+    // Android refuses the photo intent if the app declares CAMERA but the user has not granted it.
+    val cameraPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            takePhotoLauncher.launch(null)
+        } else {
+            Toast.makeText(context, "Camera permission is required to take a photo", Toast.LENGTH_LONG).show()
         }
     }
 
@@ -241,7 +254,8 @@ fun ColorSelector(
                     text = { Text("Detect from photo") },
                     onClick = {
                         expanded = false
-                        takePhotoLauncher.launch(null)
+                        // Returns immediately if already granted.
+                        cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
                     },
                     colors = colorMenuItemColors()
                 )

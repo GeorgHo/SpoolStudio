@@ -18,5 +18,7 @@ data class SpoolmanSaveRequest(
     val remainingWeight: String,
     val emptySpoolWeight: String,
     val existingSpoolId: Int?,
-    val cardUid: String? = null
+    val cardUid: String? = null,
+    /** Net filament weight of the full spool, if known. Only used when creating a spool. */
+    val initialWeight: Float? = null
 )

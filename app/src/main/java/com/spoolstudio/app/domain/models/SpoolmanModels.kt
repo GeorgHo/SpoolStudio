@@ -77,6 +77,7 @@ data class CreateSpoolRequest(
     val filament_id: Int,
     val lot_nr: String? = null,
     val location: String? = null,
+    val initial_weight: Float? = null,
     val remaining_weight: Float? = null,
     val comment: String? = null,
     val extra: Map<String, Any?>? = null
